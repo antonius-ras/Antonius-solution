@@ -1,6 +1,6 @@
 import {settings} from '../core/config.mjs'
 import {execFileSync} from 'node:child_process'
-import {asset,block,check,clean,docs,progress,put,read,root} from '../core/files.mjs'
+import {asset,block,bounds,check,clean,docs,progress,put,read,root} from '../core/files.mjs'
 
 export const version=JSON.parse(asset('manifest.json')).version
 const markers=new Map([[docs[2],['registry']],[docs[3],['registry']],[progress,['current','history','registry']]])
@@ -17,7 +17,7 @@ export function compatible(f,s){
       const title=key==='registry'&&f===progress?'TEST REGISTRY':labels[key]
       result+=[nl,'## '+title,start,end,''].join(nl)
     }
-    block(result,key,'')
+    bounds(result,key)
   }
   let open=''
   for(const [,close,key] of result.matchAll(/<!-- (\/?)aw:(current|history|registry) -->/g)){
@@ -28,7 +28,7 @@ export function compatible(f,s){
 }
 
 export function init(){
-  const missing=docs.filter(f=>read(f)===null)
+  const {missing}=status()
   for(const f of missing)put(f,asset('assets/templates/'+f))
   return {created:missing,preserved:docs.filter(f=>!missing.includes(f)),needsMigration:status().needsMigration}
 }
@@ -63,13 +63,13 @@ export function migrate(args){
     check(agents!==null,'Run init first')
     const known=/^# Project instructions · Antonius-solution (\d+\.\d+\.\d+)\r?$/m
     for(const prior of [config.skillVersion,agents.match(known)?.[1]]){
-      check(prior===undefined||['1.0.0',version].includes(prior),'Unknown migration source, review manually')
+      check(prior===undefined||['1.0.0','1.1.0',version].includes(prior),'Unknown migration source, review manually')
     }
     if(config.skillVersion!==version){
       config.skillVersion=version
       changes.push([f,s,JSON.stringify(config,null,2)+'\n'])
     }
-    changes.push([docs[0],agents,agents.replace(known,line=>line.replace('1.0.0',version))])
+    changes.push([docs[0],agents,agents.replace(known,(line,prior)=>line.replace(prior,version))])
   }
   const edits=changes.filter(([,a,b])=>a!==b)
   if(edits.length&&!edits.some(([f])=>f===progress)){
@@ -97,7 +97,7 @@ export function gitChanges(){
   }catch{return null}
 }
 
-function latest(s){
+export function latest(s){
   return s.match(/<!-- aw:current -->([\s\S]*?)<!-- \/aw:current -->/)[1].trim()
 }
 function nextId(s,type='UPD'){
@@ -114,11 +114,12 @@ function entry(s,id,summary,automatic=false){
   const text=clean('### '+id+' · '+stamp+'\n\n'+summary+detail)
   return block(s,'history',text,true)
 }
-function eventText(s,kind,files){
+export function eventText(s,kind,files){
   s=compatible(progress,s)
   const id=nextId(s,'EVT')
   const note=kind+' · '+files.join(', ')
-  const task=latest(s).split('\n').filter(line=>!line.startsWith('Event ')).join('\n')
+  const task=kind.startsWith('Rollback ')?'Review required · ตรวจไฟล์และทดสอบใหม่หลังย้อนงาน':
+    latest(s).split('\n').filter(line=>!line.startsWith('Event ')).join('\n')
   return block(entry(s,id,note,true),'current',task+'\nEvent '+id+' · '+note)
 }
 export function event(kind,files){
@@ -127,6 +128,8 @@ export function event(kind,files){
   const after=eventText(before,kind,files)
   return {logged:true,commit:()=>put(progress,after,before)}
 }
+const statePattern=/^(Planning|Planned|In Progress|Testing|Ready for Review|Revision Required|Blocked|Completed|Cancelled)(?=$|\s|·)/
+
 export function record(cmd,args){
   const old=read(progress)
   const s=compatible(progress,old)
@@ -137,13 +140,34 @@ export function record(cmd,args){
     put(progress,block(s,'current',new Date().toISOString()+' · '+line),old)
     return {recorded:cmd}
   }
+  const update=progressUpdate(s,args)
+  put(progress,update.text,old)
+  return update.receipt
+}
+
+// Prepare the update before persisting any registry changes, including a single Progress write.
+export function progressUpdate(s,args){
   const [requested,task,...rest]=args
   const id=requested==='auto'?nextId(s):requested
   check(task&&/^[\w.-]+$/.test(task)&&rest.join(' ').trim(),'Expected UPD-0001 T001 "summary"')
   const summary=task+' · '+rest.join(' ')
   const previous=latest(s).split('\n')[0]
-  const same=!previous.startsWith('Latest ')&&previous.split(/\s+/).includes(task)
+  const same=!statePattern.test(rest.join(' ')) && !previous.startsWith('Latest ')&&previous.split(/\s+/).includes(task)
   const current=(same?previous+'\n':'')+'Latest '+id+' · '+summary
-  put(progress,block(entry(s,id,summary),'current',current),old)
-  return {recorded:cmd,id,task}
+  const text=block(entry(s,id,summary),'current',current)
+  check(Buffer.byteLength(text)<=8*1024*1024,'Progress exceeds readable limit')
+  return {text,receipt:{recorded:'progress',id,task}}
+}
+
+export function classify(current){
+  const lines=current.split(/\r?\n/).filter(Boolean)
+  // Old releases can retain a checkpoint above the latest update after rollback.
+  if(lines.some(line=>/^Event EVT-\d+ · Rollback\b/.test(line)))return 'Rollback'
+  const active=lines.filter(line=>!line.startsWith('Event '))
+  const last=active.at(-1)??''
+  const summary=last.startsWith('Latest ')
+    ?last.replace(/^Latest UPD-\d+ · [\w.-]+ · /,'')
+    :last.replace(/^\d{4}-\d\d-\d\dT\S+ · /,'').replace(/^T[\w.-]*\d[\w.-]*\s+/,'')
+  if(active.length>1&&!last.startsWith('Latest '))return 'Unknown'
+  return summary.match(statePattern)?.[1]??'Unknown'
 }

@@ -151,6 +151,8 @@ test('finish updates current and history and patch events preserve task IDs',t=>
   ok('patch','restore','UPD-0001','--confirm')
   assert.match(ok('history'),/Rollback UPD-0001/)
   assert.match(ok('status'),/Rollback UPD-0001/)
+  assert.doesNotMatch(ok('status'),/Ready for Review/)
+  assert.equal(JSON.parse(ok('resume')).action,'verify-rollback')
   assert.equal(read('app.ts'),'const x = 0')
 })
 
@@ -212,4 +214,294 @@ test('ignores computed routes and comments and reads interface variants',async()
   const report=analyze('/* app.get("/ignore") */ server.route({method:"GET",url:dynamic}); interface Props { size?: "sm" | "lg"; }')
   assert.deepEqual(report.routes,[])
   assert.deepEqual(report.props,['size?=sm/lg'])
+})
+
+test('warehouse planning survives new sessions and answers bind to one question',t=>{
+  const {ok,bad,read}=fixture(t)
+  const resume=()=>JSON.parse(ok('resume'))
+  const ask=(id,q,a,b)=>JSON.parse(ok('decision','ask',id,q,'B','ตรวจย้อนหลังได้',a,b))
+  const answer=(p,choice)=>JSON.parse(ok('decision','answer',p.id,choice,p.revision,'--confirm'))
+  assert.equal(resume().missing.length,5)
+  ok('init')
+  assert.equal(resume().action,'plan')
+  const first=ask('D-01','ต้องอนุมัติก่อนจ่ายไหม','จ่ายทันที','อนุมัติก่อนจ่าย').pending
+  assert.deepEqual(resume().pending,first)
+  assert.equal(resume().action,'ask')
+  bad('decision','ask','D-02','คำถาม','B','เหตุผล','ทางหนึ่ง','ทางสอง')
+  bad('decision','answer','D-01','B',first.revision)
+  bad('decision','answer','D-02','B',first.revision,'--confirm')
+  bad('decision','answer','D-01','C',first.revision,'--confirm')
+  bad('decision','answer','D-01','b','outdated','--confirm')
+  assert.equal(answer(first,'b').status,'Confirmed B')
+  bad('decision','answer','D-01','a',first.revision,'--confirm')
+  const second=ask('D-02','กันสินค้าเมื่อใด','ไม่กัน','ตอนอนุมัติ').pending
+  answer(second,'B')
+  const third=ask('D-03','นับได้ 96 จาก 100 ใครอนุมัติ','ปรับทันที','ให้คนอื่นอนุมัติ').pending
+  const fresh=resume()
+  assert.deepEqual(fresh.pending,third)
+  assert.deepEqual(fresh.recentDecisions.map(d=>[d.id,d.choice]),[['D-01','B'],['D-02','B']])
+  assert.deepEqual(fresh.recentDecisions.map(d=>d.selected),['อนุมัติก่อนจ่าย','ตอนอนุมัติ'])
+  assert.match(read('docs/Main_Plan.md'),/D-02 .*Confirmed B/)
+  assert.match(ok('history'),/Decision D-03 · Pending/)
+  assert.equal((ok('history').match(/^### EVT-/gm)??[]).length,5)
+  assert.equal(fresh.action,'ask')
+  assert.doesNotMatch(ok('resume'),/HISTORY|node_modules|In Progress/)
+})
+
+test('decisions preserve CRLF and manual prose and stop on edited or missing receipts',t=>{
+  const {ok,read,write,bad}=fixture(t)
+  ok('init')
+  const plan='docs/Main_Plan.md', progress='docs/Main_Progress.md'
+  write(plan,read(plan).replace(/\n/g,'\r\n')+'เจ้าของเขียนไว้\r\n')
+  const before=read(progress)
+  const ask=['decision','ask','D-07','เลือกวิธี','C','เหตุผล','หนึ่ง','สอง','สาม']
+  const {pending}=JSON.parse(ok(...ask))
+  const after=read(plan),events=read(progress)
+  assert.match(after,/เจ้าของเขียนไว้\r\n$/)
+  assert.doesNotMatch(after,/(?<!\r)\n/)
+  write(progress,before)
+  assert.equal(JSON.parse(ok('resume')).inspectPlan,true)
+  write(progress,events)
+  write(plan,after.replace('สาม','เปลี่ยนแล้ว'))
+  assert.equal(JSON.parse(ok('resume')).action,'inspect')
+  bad('decision','answer','D-07','C',pending.revision,'--confirm')
+  assert.equal(read(progress),events)
+  write(plan,after)
+  ok('decision','answer','D-07','c',pending.revision,'--confirm')
+  bad(...ask)
+  assert.match(read(plan),/Confirmed C/)
+})
+
+test('invalid decision fields, malformed tables and non-planning gates preserve files',t=>{
+  const {ok,read,write,bad}=fixture(t)
+  ok('init')
+  const plan='docs/Main_Plan.md', original=read(plan)
+  const ask=['decision','ask','D-02','Question','B','Reason','one','two']
+  for(const arg of ['x|y','<!-- aw:history -->','bad\nrow','api_key=samplevalue','one','x'.repeat(141)]){
+    bad(...ask.slice(0,-1),arg)
+  }
+  bad('decision','ask','D-03','Question','C','why','one','two')
+  assert.equal(read(plan),original)
+  for(const extra of ['\n## DECISIONS\n','\n| D-02 | malformed |\n']){
+    const changed=original.replace('## TASKS',extra+'## TASKS')
+    write(plan,changed)
+    assert.equal(JSON.parse(ok('resume')).inspectPlan,true)
+    bad(...ask)
+    assert.equal(read(plan),changed)
+  }
+  write(plan,original)
+  ok('checkpoint','T001 Ready for Review · รอตรวจ')
+  bad(...ask)
+  assert.equal(read(plan),original)
+})
+
+test('resume respects gates, ignores unrelated prose and drops obsolete checkpoints',t=>{
+  const {ok,bad,write,read}=fixture(t)
+  ok('init')
+  const resume=()=>JSON.parse(ok('resume'))
+  ok('checkpoint','T001 In Progress · ระวังคำว่า Completed และ Blocked')
+  assert.equal(resume().action,'verify-scope')
+  for(const [status,action] of Object.entries({
+    Testing:'verify-scope',Blocked:'report-blocker','Revision Required':'review-feedback',
+    Completed:'stop',Cancelled:'stop','Ready for Review':'wait-review',Ambiguous:'inspect'
+  })){
+    ok('progress','auto','T001',status+' · ส่วนถัดไป')
+    assert.equal(resume().action,action)
+  }
+  ok('checkpoint','T001 In Progress')
+  ok('finish','auto','T001','Ready for Review · รอตรวจ')
+  assert.doesNotMatch(ok('status'),/In Progress/)
+  assert.equal(resume().action,'wait-review')
+  const f='docs/Main_Progress.md'
+  write(f,read(f).replace('<!-- /aw:current -->','Event EVT-0088 · Rollback UPD-0010 · a.ts\n<!-- /aw:current -->'))
+  assert.equal(resume().action,'verify-rollback')
+  write(f,read(f).replace('Rollback','password=sampletext'))
+  bad('resume')
+})
+
+test('resume is bounded and read-only even with a long history and malformed source files',t=>{
+  const {ok,file,read,write}=fixture(t)
+  ok('init')
+  const f='docs/Main_Progress.md'
+  write(f,read(f).replace('<!-- aw:history -->','<!-- aw:history -->\n'+('archive-line\n'.repeat(40000))))
+  write('package.json','invalid JSON')
+  const before=read(f)
+  const result=ok('resume')
+  assert.ok(Buffer.byteLength(result)<500)
+  assert.doesNotMatch(result,/archive-line/)
+  assert.equal(read(f),before)
+  assert.ok(!fs.existsSync(file('.project')))
+  ok('checkpoint','T009 In Progress · '+'ย'.repeat(850))
+  const response=JSON.parse(ok('resume'))
+  assert.equal(response.action,'inspect')
+  assert.ok(response.truncated)
+  assert.equal(response.current.length,480)
+})
+
+test('upgrade from 1.1.0 previews changes without losing existing policy or legacy decisions',t=>{
+  const {ok,read,write,file,bad}=fixture(t)
+  ok('init')
+  const original='# Project instructions · Antonius-solution 1.1.0\r\nCustom project policy\r\n'
+  write('AGENTS.md',original)
+  fs.mkdirSync(file('.project'))
+  write('.project/config.json',JSON.stringify({profile:'enterprise',skillVersion:'1.1.0',overrides:{parallel:false}}))
+  const plan='docs/Main_Plan.md'
+  write(plan,read(plan).replace('## TASKS','| D-01 | scope | A/B | B | ยืนยันแล้ว | — |\n## TASKS'))
+  const resume=()=>JSON.parse(ok('resume'))
+  assert.equal(resume().action,'preview-migration')
+  assert.equal(resume().recentDecisions[0].id,'D-01')
+  assert.equal(resume().overrides.parallel,false)
+  bad('decision','ask','D-02','q','B','reason','one','two')
+  ok('migrate','version')
+  assert.equal(read('AGENTS.md'),original)
+  ok('migrate','version','--confirm')
+  assert.equal(read('AGENTS.md'),original.replace('1.1.0','1.2.0'))
+  assert.equal(resume().action,'plan')
+  assert.deepEqual(JSON.parse(ok('migrate','version','--confirm')).files,[])
+  assert.equal(resume().profile,'enterprise')
+  assert.equal(resume().version,'1.2.0')
+})
+
+test('registry find limits matches, skips source scanning and a warm update preserves the cache',t=>{
+  const {ok,read,write,file,bad}=fixture(t)
+  ok('init')
+  for(let i=0;i<10;i++)write('Button'+i+'.tsx','export function Button'+i+'() {}')
+  ok('registry','update')
+  const path='.project/registry.local.json'
+  const before=fs.statSync(file(path),{bigint:true}).mtimeNs
+  const warm=JSON.parse(ok('registry','update'))
+  assert.deepEqual(warm.updated,[])
+  assert.equal(warm.reused,10)
+  assert.equal(fs.statSync(file(path),{bigint:true}).mtimeNs,before)
+  const damaged=JSON.parse(read(path))
+  damaged.entries['Button0.tsx'].info.imports=null
+  write(path,JSON.stringify(damaged))
+  assert.equal(JSON.parse(ok('registry','update')).parsed,1)
+  write('package.json','invalid source to detect unexpected scans')
+  const result=JSON.parse(ok('registry','find','button'))
+  assert.equal(result.total,10)
+  assert.equal(result.matches.length,8)
+  assert.match(result.matches[0].row,/Button/)
+  assert.equal(JSON.parse(ok('registry','find','[.*]')).total,0)
+  bad('registry','find',' ')
+  bad('registry','find','a','b')
+})
+
+test('measure resume output against status plus config for one pending warehouse decision',t=>{
+  const {ok,write,read}=fixture(t)
+  ok('init')
+  const f='docs/Main_Progress.md'
+  write(f,read(f).replace('<!-- aw:history -->','<!-- aw:history -->\n'+'previous updates\n'.repeat(30000)))
+  ok('decision','ask','D-03','ใครปรับยอด','B','ตรวจสอบได้','แก้ทันที','รออนุมัติ')
+  const iterations=process.env.ANTONIUS_BENCH==='1'?7:1
+  const measure=fn=>{
+    const times=[]
+    let bytes
+    for(let n=0;n<iterations;n++){
+      const start=performance.now()
+      bytes=Buffer.byteLength(fn())
+      times.push(performance.now()-start)
+    }
+    return {bytes,medianMs:Math.round(times.sort((a,b)=>a-b)[Math.floor(iterations/2)])}
+  }
+  const pair=measure(()=>ok('status')+ok('config'))
+  const single=measure(()=>ok('resume'))
+  t.diagnostic(JSON.stringify({iterations,pair,single}))
+  assert.ok(single.bytes<pair.bytes)
+})
+
+test('the installed distribution rejects writes via the CLI before any initialization',()=>{
+  for(const cwd of [path.resolve(base,'../..'),path.resolve(base,'../../..')]){
+    if(cwd===path.resolve(base,'../../..')&&!fs.existsSync(path.join(cwd,'START-TH.md')))continue
+    const result=spawnSync(process.execPath,[cli,'checkpoint'],{cwd,encoding:'utf8'})
+    assert.equal(result.status,2)
+    assert.match(result.stderr,/Run from the target project/)
+  }
+})
+
+test('invalid finish never writes generated tables or cache and successful finish preserves both sections',t=>{
+  const {ok,bad,file,read,write}=fixture(t)
+  ok('init')
+  ok('progress','UPD-0010','T020','Testing')
+  const docs=['Design','Architecture','Progress'].map(x=>'docs/Main_'+x+'.md')
+  const before=docs.map(read)
+  write('test_user.py','def test_can_login(): pass')
+  write('app.ts','export function login(){}')
+  bad('finish','UPD-0010','T020','Ready for Review')
+  bad('finish','auto','T020','api_key=samplevalue')
+  assert.deepEqual(docs.map(read),before)
+  assert.ok(!fs.existsSync(file('.project')))
+  const r=JSON.parse(ok('finish','auto','T020','Ready for Review · test only'))
+  assert.equal(r.id,'UPD-0011')
+  assert.match(read(docs[2]),/test_can_login/)
+  assert.match(read(docs[2]),/### UPD-0011/)
+  assert.equal(JSON.parse(ok('resume')).action,'wait-review')
+  ok('registry','check')
+})
+
+test('resume does not follow project links or mutate legacy files and init validates before creating',t=>{
+  const {ok,bad,read,write,file}=fixture(t)
+  fs.mkdirSync(file('docs'))
+  write('docs/Main_Progress.md','<!-- aw:current -->')
+  bad('init')
+  assert.ok(!fs.existsSync(file('AGENTS.md')))
+  write('docs/Main_Progress.md','งานเก่า')
+  ok('init')
+  assert.equal(JSON.parse(ok('resume')).action,'preview-migration')
+  assert.equal(read('docs/Main_Progress.md'),'งานเก่า')
+  if(process.platform!=='win32'){
+    fs.unlinkSync(file('docs/Main_Design.md'))
+    fs.symlinkSync('Main_Plan.md',file('docs/Main_Design.md'))
+    bad('resume')
+  }
+})
+
+test('the actual answer wins over the recommendation and the answer cannot be replayed',t=>{
+  const {ok,bad,read}=fixture(t)
+  ok('init')
+  const {pending}=JSON.parse(ok('decision','ask','D-01','สิทธิ์','B','ตรวจสอบได้','ปรับทันที','อนุมัติ'))
+  ok('decision','answer','D-01','a',pending.revision,'--confirm')
+  const r=JSON.parse(ok('resume'))
+  assert.equal(r.recentDecisions[0].selected,'ปรับทันที')
+  assert.equal(r.action,'plan')
+  assert.equal(r.pending,undefined)
+  const history=read('docs/Main_Progress.md')
+  bad('decision','answer','D-01','b',pending.revision,'--confirm')
+  assert.equal(read('docs/Main_Progress.md'),history)
+  assert.match(history,/Confirmed A/)
+})
+
+test('skill metadata, instructions, project template and CLI agree on version and links',t=>{
+  const {ok,read}=fixture(t)
+  const home=path.resolve(base,'../..')
+  const get=f=>fs.readFileSync(path.join(home,f),'utf8')
+  const manifest=JSON.parse(get('manifest.json'))
+  const skill=get(manifest.entry)
+  assert.ok(skill.startsWith('---\nname: '+manifest.name+'\ndescription: '))
+  assert.ok(skill.includes('· '+manifest.version))
+  for(const [,ref] of skill.matchAll(/\]\((references\/[^)]+)\)/g))assert.ok(get(ref).length)
+  for(const [,ref] of skill.matchAll(/\b([a-z][a-z-]+\.md)\b/g))assert.ok(get('references/'+ref).length)
+  ok('init')
+  assert.ok(read('AGENTS.md').includes('Antonius-solution '+manifest.version))
+  assert.equal(JSON.parse(ok('resume')).version,manifest.version)
+  assert.equal(JSON.parse(ok('check')).reviewVersion,false)
+  assert.match(ok('help'),/decision answer/)
+})
+
+test('an OpenCode style installation link works with a spaced installation path',t=>{
+  if(process.platform==='win32')return t.skip('Uses macOS/Linux directory symlinks')
+  const {file,read}=fixture(t)
+  const install=file('linked skill')
+  fs.symlinkSync(path.resolve(base,'../..'),install,'dir')
+  const executable=path.join(install,'scripts','cli.mjs')
+  const cwd=fs.mkdtempSync(path.join(base,'.run-'))
+  t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}))
+  const launch=cmd=>{
+    const r=spawnSync(process.execPath,[executable,cmd],{cwd,encoding:'utf8'})
+    assert.equal(r.status,0,r.stderr)
+    return JSON.parse(r.stdout)
+  }
+  assert.equal(launch('init').created.length,5)
+  assert.equal(launch('resume').action,'plan')
+  assert.equal(read('linked skill/SKILL.md').startsWith('---'),true)
 })

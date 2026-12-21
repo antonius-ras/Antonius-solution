@@ -45,7 +45,7 @@ function local(){
   return {state,before}
 }
 
-export function settings(values){
+export function settings(values,agents=read('AGENTS.md')){
   const project=JSON.parse(read('.project/config.json')??'{}')
   check(project&&typeof project==='object'&&!Array.isArray(project),'Invalid project config')
   const name=project.profile??'personal'
@@ -53,7 +53,7 @@ export function settings(values){
   const layers=[load('config/defaults.json'),load('config/preferences.json'),load('config/profiles/'+name+'.json'),
     project.overrides??{},expand(values??local().state.values)]
   const result=layers.reduce((out,layer)=>merge(out,layer),{})
-  const header=read('AGENTS.md')?.match(/^# Project instructions · Antonius-solution ([\d.]+)/m)?.[1]
+  const header=agents?.match(/^# Project instructions · Antonius-solution ([\d.]+)/m)?.[1]
   const reviewVersion=[header,project.skillVersion].some(x=>x!=null&&x!==version)
   return {version,profile:name,settings:result,reviewVersion}
 }
