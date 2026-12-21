@@ -1,0 +1,9 @@
+node_modules/
+.project/
+.env*
+!.env.example
+.DS_Store
+*.patch
+*.zip
+*.local.json
+scripts/tests/.run-*/

@@ -1,0 +1,11 @@
+{
+  "planningDetail": "high",
+  "developmentDetail": "low",
+  "deliveryDetail": "adaptive",
+  "designAlternatives": 3,
+  "parallel": true,
+  "maxAgents": 3,
+  "learning": "approval",
+  "density": "adaptive",
+  "focus": "general"
+}

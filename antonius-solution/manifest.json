@@ -1,0 +1,16 @@
+{
+  "name": "antonius-solution",
+  "displayName": "Antonius-solution",
+  "version": "1.0.0",
+  "author": "Antonius",
+  "entry": "SKILL.md",
+  "runtime": "Node.js >=20",
+  "platforms": [
+    "codex",
+    "opencode",
+    "claude-code",
+    "cursor",
+    "generic"
+  ],
+  "autoUpdate": false
+}

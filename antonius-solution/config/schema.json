@@ -1,0 +1,72 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "planningDetail": {
+      "type": "string",
+      "enum": [
+        "minimal",
+        "low",
+        "high",
+        "adaptive"
+      ]
+    },
+    "developmentDetail": {
+      "type": "string",
+      "enum": [
+        "minimal",
+        "low",
+        "high",
+        "adaptive"
+      ]
+    },
+    "deliveryDetail": {
+      "type": "string",
+      "enum": [
+        "minimal",
+        "low",
+        "high",
+        "adaptive"
+      ]
+    },
+    "designAlternatives": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 3
+    },
+    "parallel": {
+      "type": "boolean"
+    },
+    "maxAgents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32
+    },
+    "learning": {
+      "type": "string",
+      "enum": [
+        "approval",
+        "off"
+      ]
+    },
+    "density": {
+      "type": "string",
+      "enum": [
+        "adaptive",
+        "comfortable",
+        "compact",
+        "standard"
+      ]
+    },
+    "focus": {
+      "type": "string",
+      "enum": [
+        "general",
+        "enterprise",
+        "fullstack",
+        "ai-development",
+        "game-development"
+      ]
+    }
+  }
+}

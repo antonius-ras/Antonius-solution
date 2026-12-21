@@ -1,0 +1,3 @@
+# 02 · Verification
+
+Extend the existing relevant test file first. Add regression coverage for bugs. Use versionable unit, API, integration, UI logic, HTTP collection and manual UX checklists. Use existing commands or approved persistent scripts, never ad hoc one-off probes. Run scoped technical checks using approved dev fixtures. Check current process, host and port. Reuse a matching dev instance or start it when stopped. Do not kill unrelated processes, change ports silently or call production. Give verified URLs and status. Do not drive a browser, perform human UX checks or run unapproved load tests. Report failures, skipped checks and limits. No weakening tests, types or validation.

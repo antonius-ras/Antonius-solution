@@ -1,0 +1,4 @@
+# 10.4, 11.4 · Recovery
+
+Reproduce via saved tests, inspect evidence, form a new hypothesis, fix the cause within scope and verify. Reassess after three failed attempts. Stop when evidence runs out. Record attempts and preserve unaffected work.
+For selected ordinary text files use patch begin UPD-0001 path... immediately before sole-owner editing. Review the delta then patch save UPD-0001. Exclude secrets and unrelated edits manually. Never capture mixed concurrent edits. To undo, inspect patch preview ID and dependencies, then patch restore ID --confirm only on explicit user instruction. History under .project is local and ignored. Temporary before-images persist until saved or explicitly discarded. Exact post-image match is required. Handle conflicts, partial selection, binary files and schema changes manually with approvals. Recheck affected tests, registry and history as a new update. Never auto-rollback data.

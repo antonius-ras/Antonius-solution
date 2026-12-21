@@ -1,0 +1,3 @@
+# 03–04 · Adaptive structure, strict responsibilities
+
+Follow existing framework conventions. For full-stack projects prefer backend/src/common, modules/<name>, backend/tests, frontend/src/{apis,components,configs,constants,features,hooks,routes,styles,types,utils}, approved state store, frontend/tests, project scripts and tests/{manual,e2e}. Keep DB tooling with backend. Separate route, controller, service, repository, schema, type and public exports even for small modules where those responsibilities exist. Validate input at boundaries, keep business logic in services. Keep feature pages, components, hooks, transport and schemas separate. Add no empty scaffold layers or external sandbox.

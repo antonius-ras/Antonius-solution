@@ -1,0 +1,4 @@
+# 12 · Personalization
+
+Resolve defaults, personal settings, selected profile, project overrides and explicit task instructions in order. Apply confirmed domain settings only in scope. Validate current safety rules and active decisions first. No setting grants privileges. Detect version drift. Explain changes and offer keep, selected module or full migration with approval. Never auto-update.
+Offer repeated user preferences at handoff with scope and evidence, never secrets or source. Choose temporary, session, project, global or explicit rule revision. Persist only after explicit consent to the chosen location. Use project config locally, or explicitly approved external personal settings. Keep private overrides outside published files. Support inspection, correction, removal and history. No remote sync.

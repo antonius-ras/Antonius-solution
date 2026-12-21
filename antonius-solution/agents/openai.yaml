@@ -1,0 +1,4 @@
+interface:
+  display_name: "Antonius-solution"
+  short_description: "วางแผน พัฒนา ทดสอบ และส่งต่องานในโปรเจกต์"
+  default_prompt: "ใช้ $antonius-solution ตรวจสถานะโปรเจกต์และทำงานต่อจากแผนที่อนุมัติ"

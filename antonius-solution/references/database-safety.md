@@ -1,0 +1,3 @@
+# 11.6 · Database
+
+Check actual environment, object owner, allowed actions, effective permissions and approved schema. Default deny unknown writes. Use disposable, isolated fixtures only in an authorized test target. QA and production require scoped approval. Never test on production. No automatic shared reset, destructive migration, restore or disabling constraints. Keep SQL or migrations reusable, ordered, versioned and compatible. Do not rewrite shared applied migrations. Assess type changes, integrity, indexes, rollback and downstream APIs. Verify on approved test data. Record target class and evidence without secrets.

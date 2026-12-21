@@ -1,0 +1,4 @@
+# Project records
+
+Keep only the five core planning files by default. Map scope, business rules and acceptance to Plan, screens and flows to Design, contracts and technical policy to Architecture, current state and evidence to Progress. Keep stable headings, links and short indexes. Preserve manual prose outside generated blocks. Reconcile existing unmarked files with small scoped edits. Never regenerate an existing file wholesale.
+Record every meaningful update as UPD-number with ISO timestamp, task, user request, reason, changes by path, tests and evidence, documents, outcome and next action. Group related edits, omit routine reads and internal reasoning. Append history even for reversals. Refresh CURRENT at task start, milestones, decision, blocker, stop, completion and before known context reduction.

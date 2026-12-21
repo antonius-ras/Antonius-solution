@@ -1,0 +1,3 @@
+# 07, 09 · Source index
+
+Run registry check before work when initialized. Use registry update at each task boundary. Rebuild after major layout changes. Only changed marked sections are written. Inspect sources for actual symbols, route signatures, props, imports, consumers and tests. The built-in lightweight scanner uses patterns and relative paths. Treat missing matches as unknown. Verify dynamic dependencies, aliases, SQL and re-exports separately. Maintain human notes outside generated markers. Keep component variants, design tokens and layouts in Design, service and dependency purposes in Architecture, test evidence in Progress. No secrets, values of environment variables or command bodies.

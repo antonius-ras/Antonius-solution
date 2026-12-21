@@ -1,0 +1,3 @@
+# 09 · Context
+
+Use CURRENT, the selected task, relevant decision IDs, registry entries, affected files and direct tests first. Expand to callers, schemas and downstream effects according to risk. Reuse facts only while current. Inspect changes after interruption or concurrent edits. Never log raw private data. On resume reconcile actual changes with CURRENT. Continue approved In Progress work, surface Ready for Review, explain Blocked or find the next authorized task. On handoff record current task, files, last request, completed work, decisions, evidence, blockers and exact next action. Tool context retention is not guaranteed.
