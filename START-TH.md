@@ -1,4 +1,4 @@
-# Antonius-solution 1.0.0
+# Antonius-solution 1.1.0
 
 ## ใช้ครั้งแรก
 แตก ZIP ลงในโฟลเดอร์ที่คุณเลือก เช่น เอกสาร/Skill บน Mac ภายในชุดนี้ โฟลเดอร์ `antonius-solution` คือ Skill ตัวเต็ม เก็บไฟล์ข้างในไว้ด้วยกัน
@@ -11,10 +11,12 @@
 ไฟล์ใน platforms เป็นตัวอย่างคำสั่งสำหรับแต่ละเครื่องมือ ตรวจสอบและรวมกับกฎเดิมเฉพาะที่จำเป็น การแตกไฟล์อย่างเดียวไม่ได้เปิดใช้งาน AI หรือเชื่อมบัญชีใด ๆ
 
 ## เครื่องมือในเครื่อง
-ใช้ Node.js 20 ขึ้นไป ไม่ต้องติดตั้งแพ็กเกจเสริม ตัวอย่าง macOS ด้านล่างสมมติว่าแตกชุดไว้ใน Documents/Skill ให้เปิด Terminal ที่รากโปรเจกต์เป้าหมายก่อนทุกครั้ง ตรวจสอบตำแหน่งด้วย pwd และปรับตำแหน่ง CLI ตามที่เก็บจริง
+ใช้ Node.js 20 ขึ้นไป ไม่ต้องติดตั้งแพ็กเกจเสริม บน macOS เปิด Terminal ที่รากของชุดที่มีไฟล์ START-TH.md แล้วเก็บตำแหน่ง CLI ก่อนเปลี่ยนไปที่รากโปรเจกต์ที่จะพัฒนา ปรับคำสั่ง cd ให้ตรงกับเครื่อง ห้ามรัน init ในโฟลเดอร์ชุด Skill
 
 ```bash
-CLI="$HOME/Documents/Skill/Antonius-solution-v1.0.0/antonius-solution/scripts/cli.mjs"
+CLI="$PWD/antonius-solution/scripts/cli.mjs"
+cd "$HOME/Documents/my-project" || return
+pwd
 node "$CLI" help
 node "$CLI" status
 node "$CLI" init
@@ -22,20 +24,46 @@ node "$CLI" check
 node "$CLI" config
 ```
 
-init สร้างเฉพาะ AGENTS.md และเอกสาร 4 ไฟล์ที่ขาดใน docs หากมีเอกสารเดิมให้รวมเนื้อหาด้วยตนเองก่อนใช้คำสั่งอัปเดต ห้ามลบเครื่องหมาย aw ในแม่แบบ
+init สร้างเฉพาะ AGENTS.md และเอกสาร 4 ไฟล์ที่ขาดใน docs ถ้ามีเอกสารอยู่แล้ว ให้ดู needsMigration และ reviewVersion ก่อน คำสั่งเขียนจะต่อท้ายบล็อกที่ขาดทั้งคู่โดยรักษาข้อความเดิม ถ้าเครื่องหมาย aw ขาดเพียงด้านเดียว ซ้ำ หรือซ้อนกัน ระบบจะหยุดเพื่อให้ตรวจเอกสารก่อน
 
 ```bash
 node "$CLI" checkpoint "T001 In Progress · กำลังออกแบบ · ถัดไปเลือกฐานข้อมูล"
-node "$CLI" progress UPD-0001 T001 "ยืนยันขอบเขตใน Main_Plan.md · ยังไม่ได้รันทดสอบ · รอเลือกฐานข้อมูล"
+node "$CLI" finish auto T001 "ยืนยันขอบเขตใน Main_Plan.md · ยังไม่ได้รันทดสอบ · รอเลือกฐานข้อมูล"
 node "$CLI" history
 node "$CLI" registry update
 node "$CLI" registry check
 ```
 
-ทะเบียนอ่านไฟล์ในโปรเจกต์ใหม่ทุกครั้ง แล้วเขียนเฉพาะส่วนที่เปลี่ยน check คืนรหัส 1 เมื่อทะเบียนเก่า ส่วน rebuild สร้างข้อมูลจากต้นทางใหม่เหมือน update การค้นหาด้วยรูปแบบข้อความอาจพลาด alias, import แบบ dynamic และ API ที่ประกาศผ่านตัวช่วย ตรวจโค้ดจริงเสมอ คำสั่ง checkpoint และ progress ต้องเรียกตามจังหวะงาน ไม่มีโปรแกรมเฝ้าดูไฟล์เบื้องหลัง
+คำสั่ง finish จะปรับทะเบียนและบันทึกประวัติพร้อมสถานะล่าสุด ใช้ progress แทนเมื่อต้องการอัปเดตเฉพาะประวัติและสถานะ เลือก auto เพื่อสร้างรหัส UPD ถัดไป หากโฟลเดอร์ปัจจุบันเป็นราก Git จะรายงานรายชื่อไฟล์ค้างทั้งโปรเจกต์ รวมถึงงานที่คนอื่นทำ ควรตรวจเจ้าของก่อนสั่ง Commit ไฟล์ที่เกี่ยวข้องกับความลับและไฟล์ซ่อนถูกกรองเบื้องต้น ปิดได้ผ่าน history.includeGit
+
+## ใช้กับโปรเจกต์เดิม
+
+```bash
+node "$CLI" migrate
+node "$CLI" migrate documents --confirm
+node "$CLI" migrate version --confirm
+```
+
+เมื่อไม่ใส่ --confirm ให้ดูรายการไฟล์ที่จะเปลี่ยนก่อน คำสั่ง documents เติมส่วนที่ขาดในเอกสาร ส่วน version ปรับเลขเวอร์ชันโครงการจาก 1.0.0 หรือเริ่มระบุ 1.1.0 ใน .project/config.json และหัวข้อมาตรฐานใน AGENTS.md โดยรักษากฎเดิม ใช้ migrate --confirm เมื่ออนุมัติทั้งสองส่วน หากใช้ไฟล์เก่า ให้ตรวจ diff ของกฎเองด้วย ไม่มีการดาวน์โหลดอัตโนมัติ
+
+## ทะเบียนและ Dependency
+
+- registry update เดินดูรายการไฟล์และเวลาเปลี่ยนแปลง อ่านผลวิเคราะห์เดิมจาก .project/registry.local.json แล้วคำนวณความสัมพันธ์ใหม่ ถ้าไม่มีไฟล์แคชที่ใช้ได้จะอ่านต้นฉบับ
+- registry check อ่านใหม่โดยไม่เขียน คืนรหัส 1 หากทะเบียนไม่ตรงกับไฟล์ ส่วน registry rebuild จะสร้างแคชใหม่ เขียนเฉพาะส่วนที่เปลี่ยนจริง
+- dependencies อ่าน package.json กับ package-lock.json ในโฟลเดอร์เดียวกัน ตรวจรายการที่ขาดและการประกาศเวอร์ชันที่ไม่ตรงกัน ไม่ติดต่อเครือข่าย
+- ตัววิเคราะห์ JavaScript/TypeScript อ่านโครงสร้างคงที่ เช่น Fastify route, React props และ path aliases จาก tsconfig.json หรือ jsconfig.json ที่อยู่ใกล้ไฟล์ที่สุด ต้องตรวจการสืบทอด config, re-export หลายชั้น, ชื่อคำนวณขณะรัน และชนิดข้อมูลที่นำเข้าเอง ดู warnings และ unresolved ทุกครั้ง
+
+## คำสั่งสำหรับเครื่องมืออื่น
+
+```bash
+node "$CLI" platform claude-code
+node "$CLI" platform claude-code --confirm
+```
+
+เลือก codex, opencode, claude-code, cursor หรือ generic เพื่อดูคำสั่งก่อนใช้ --confirm เมื่อตรวจแล้ว คำสั่งนี้วางคำแนะนำเฉพาะโปรเจกต์ ไม่แก้การตั้งค่าทั้งเครื่อง ตรวจว่าเครื่องมืออ่านกฎได้จาก Session ใหม่ด้วยตนเอง
 
 ## ตัวอย่างการบันทึกการเปลี่ยนแปลง
-เลือกเฉพาะไฟล์ข้อความ UTF-8 ที่ตรวจแล้วว่าไม่มีความลับและไม่มีคนอื่นแก้พร้อมกัน การตรวจรูปแบบความลับอัตโนมัติไม่ครอบคลุมทุกกรณี
+เลือกเฉพาะไฟล์ข้อความ UTF-8 ที่ไม่ใช่ Main_Progress.md ที่ตรวจแล้วว่าไม่มีความลับและไม่มีคนอื่นแก้พร้อมกัน การตรวจรูปแบบความลับอัตโนมัติไม่ครอบคลุมทุกกรณี
 
 ```bash
 node "$CLI" patch begin UPD-0002 src/example.ts
@@ -43,6 +71,8 @@ node "$CLI" patch begin UPD-0002 src/example.ts
 node "$CLI" patch save UPD-0002
 node "$CLI" patch preview UPD-0002
 ```
+
+ถ้ามี Main_Progress.md แล้ว ระบบจะบันทึกเหตุการณ์ EVT ของการบันทึก Patch และการย้อนงานโดยแยกจากรหัส UPD ของงานเอง หลังย้อนงานให้รันทดสอบและปรับทะเบียนอีกครั้ง
 
 ระหว่าง begin และ save จะมีสำเนาข้อความเดิมชั่วคราวใน .project/history หลังบันทึกเหลือส่วนต่างแบบ JSON สำหรับเครื่องมือนี้เท่านั้น หากยกเลิกการเก็บใช้ patch discard UPD-0002 --confirm เพื่อล้างสำเนาชั่วคราว ห้ามเผยแพร่ .project/history
 
@@ -52,10 +82,21 @@ node "$CLI" patch preview UPD-0002
 ใช้ config/preferences.json สำหรับค่าเริ่มต้นส่วนตัวตาม config/schema.json และ .project/config.json ที่รากโปรเจกต์สำหรับการตั้งค่ารายงานและการทำงาน เช่น
 
 ```json
-{"profile":"fullstack","skillVersion":"1.0.0","overrides":{"parallel":false}}
+{"profile":"fullstack","skillVersion":"1.1.0","overrides":{"parallel":false,"testing":{"browserTesting":false},"fileSize":{"component":240}}}
 ```
 
 กฎส่วนกลางไม่ให้สิทธิ์เพิ่มโดยอัตโนมัติ แฟ้ม preferences เป็นสมุดบันทึกที่ AI อ่านเมื่อได้รับอนุญาต ไม่ใช่การเรียนรู้เบื้องหลัง คำสั่งภาษาไทยและการอนุมัติต้องใช้ผ่าน AI ส่วน CLI ทำเฉพาะงานตาม help
+
+## ความชอบรายโปรเจกต์
+
+```bash
+node "$CLI" preferences list
+node "$CLI" preferences set density compact --confirm
+node "$CLI" preferences history
+node "$CLI" preferences remove density --confirm
+```
+
+ค่าอยู่ใน .project/preferences.local.json และมีผลหลัง project overrides ใช้เฉพาะเมื่อผู้ใช้ยืนยัน ปิดการเสนอความชอบด้วย learning = off การเปลี่ยนค่าส่วนกลางให้แก้เฉพาะไฟล์ส่วนตัวที่ได้รับอนุญาต หลีกเลี่ยงการส่งค่าความชอบขึ้น repo สาธารณะ ค่าที่เกี่ยวข้องกับความปลอดภัยถูกจำกัดด้วย schema
 
 ## ตรวจชุดเครื่องมือ
 รันจากโฟลเดอร์ที่มี SKILL.md

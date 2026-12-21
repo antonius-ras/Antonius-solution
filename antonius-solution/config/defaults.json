@@ -7,5 +7,62 @@
   "maxAgents": 3,
   "learning": "approval",
   "density": "adaptive",
-  "focus": "general"
+  "focus": "general",
+  "testing": {
+    "technicalTests": true,
+    "apiVerification": true,
+    "autoStartServer": true,
+    "browserTesting": false,
+    "humanReview": true,
+    "allowProductionTesting": false
+  },
+  "git": {
+    "autoCommit": false,
+    "autoPush": false,
+    "autoMerge": false,
+    "autoCreateBranch": false,
+    "autoSwitchBranch": false,
+    "protectUserChanges": true
+  },
+  "database": {
+    "protectExistingTables": true,
+    "requireMigrationApproval": true
+  },
+  "fileSize": {
+    "component": 200,
+    "hook": 200,
+    "controller": 200,
+    "utility": 200,
+    "page": 300,
+    "service": 350,
+    "repository": 350,
+    "function": 60
+  },
+  "history": {
+    "enabled": true,
+    "incrementalPatch": true,
+    "checkpoint": true,
+    "includeGit": true
+  },
+  "registry": {
+    "enabled": true,
+    "strategy": "incremental"
+  },
+  "development": {
+    "projectRootOnly": true,
+    "allowArchitectureChanges": false,
+    "reuseFirst": true,
+    "fileSeparation": "strict",
+    "executionMode": "adaptive",
+    "fileSizeControl": "soft-limit",
+    "minimalDiff": true
+  },
+  "planning": {
+    "requirePlanApproval": true,
+    "askDecisionsIndividually": true,
+    "suggestFutureImprovements": true
+  },
+  "communication": {
+    "showFullSourceCode": false
+  }
 }

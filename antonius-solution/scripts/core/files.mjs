@@ -32,6 +32,7 @@ export function read(f){
 export function put(f,s,old=null){
   check(root!==home && root!==path.parse(root).root,'Run from the target project')
   const p=safe(f)
+  check(Buffer.byteLength(s)<=8*1024*1024,'Output exceeds readable limit '+f)
   check(read(f)===old,'Concurrent change or existing file '+f)
   if(s===old)return
   fs.mkdirSync(path.dirname(p),{recursive:true})
@@ -39,7 +40,8 @@ export function put(f,s,old=null){
   const tmp=p+'.'+randomUUID()+'.tmp'
   try {
     fs.writeFileSync(tmp,s,{flag:'wx',mode:fs.statSync(p).mode & 0o777})
-    check(read(f)===old,'File changed during edit')
+    check(Buffer.byteLength(s)<=8*1024*1024,'Output exceeds readable limit '+f)
+  check(read(f)===old,'File changed during edit')
     fs.renameSync(tmp,p)
   } finally {if(fs.existsSync(tmp))fs.unlinkSync(tmp)}
 }
@@ -53,4 +55,13 @@ export function block(s,key,body,append=false){
   const i=s.indexOf(a)+a.length,j=s.indexOf(b),nl=s.includes('\r\n')?'\r\n':'\n'
   const value=(append?s.slice(i,j).trimEnd()+nl:nl)+body.trim().replace(/\r?\n/g,nl)+nl
   return s.slice(0,i)+value+s.slice(j)
+}
+
+// สร้างกฎละเว้นเฉพาะข้อมูลในเครื่องเมื่อยังไม่มีไฟล์เดิม
+export function localStorage(){
+  const f='.project/.gitignore'
+  const old=read(f)
+  if(old===null)put(f,'history/\nregistry.local.json\npreferences.local.json\n')
+  const rules=read(f).split(/\r?\n/)
+  return file=>!rules.some(x=>x.startsWith('!'))&&rules.some(x=>x==='*'||x===file)
 }

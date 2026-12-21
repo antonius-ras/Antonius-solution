@@ -1,15 +1,20 @@
-import {init,status,record} from './commands/project.mjs'
+import {init,status,record,migrate} from './commands/project.mjs'
 import {registry} from './commands/registry.mjs'
 import {patch} from './commands/patch.mjs'
-import {settings} from './core/config.mjs'
+import {platform} from './commands/platform.mjs'
+import {settings,preference} from './core/config.mjs'
 import {check} from './core/files.mjs'
 
 const help = [
   'Run from the target root with Node 20+ and an absolute path to scripts/cli.mjs',
-  'init | status | check | config | history',
+  'init | status | check | config | history | dependencies',
+  'migrate [documents|version] [--confirm]  (preview by default)',
+  'platform codex|opencode|claude-code|cursor|generic [--confirm]',
+  'preferences list|history|set KEY VALUE --confirm|remove KEY --confirm',
+  'finish auto T001 "summary · tests · next step"  (registry + progress)',
   'checkpoint "T001 In Progress · files · next step"',
   'progress UPD-0001 T001 "request · files · test evidence · result · next"',
-  'registry check|update|rebuild  (full scan, changed blocks only)',
+  'registry check|update|rebuild  (cache unchanged sources; rebuild ignores cache)',
   'patch begin UPD-0001 src/example.ts ...',
   'patch save|preview UPD-0001',
   'patch restore|discard UPD-0001 --confirm'
@@ -19,11 +24,20 @@ function run([cmd='help',...rest]){
     case 'init':return init()
     case 'check':
     case 'status':{
-      const report=status()
-      if(cmd==='check' && report.missing.length)process.exitCode=1
+      const report={...status(),reviewVersion:settings().reviewVersion}
+      if(cmd==='check' && (report.missing.length || report.needsMigration.length || report.reviewVersion))process.exitCode=1
       return report
     }
     case 'config':return settings()
+    case 'migrate':return migrate(rest)
+    case 'preferences':return preference(rest)
+    case 'platform':return platform(rest)
+    case 'dependencies':return registry('dependencies')
+    case 'finish':{
+      check(rest.length>=3,'Expected ID TASK summary')
+      const index=registry('update')
+      return {...record('progress',rest),index}
+    }
     case 'checkpoint': case 'history': case 'progress':return record(cmd,rest)
     case 'registry':
       check(['check','update','rebuild'].includes(rest[0]),help)
