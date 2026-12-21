@@ -1,0 +1,7 @@
+.DS_Store
+*.local.json
+.project/
+.env
+.env.*
+!.env.example
+*.patch

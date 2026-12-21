@@ -67,6 +67,222 @@
         "ai-development",
         "game-development"
       ]
+    },
+    "testing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "technicalTests": {
+          "type": "boolean",
+          "const": true
+        },
+        "apiVerification": {
+          "type": "boolean"
+        },
+        "autoStartServer": {
+          "type": "boolean"
+        },
+        "browserTesting": {
+          "type": "boolean",
+          "const": false
+        },
+        "humanReview": {
+          "type": "boolean",
+          "const": true
+        },
+        "allowProductionTesting": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "autoCommit": {
+          "type": "boolean",
+          "const": false
+        },
+        "autoPush": {
+          "type": "boolean",
+          "const": false
+        },
+        "autoMerge": {
+          "type": "boolean",
+          "const": false
+        },
+        "autoCreateBranch": {
+          "type": "boolean",
+          "const": false
+        },
+        "autoSwitchBranch": {
+          "type": "boolean",
+          "const": false
+        },
+        "protectUserChanges": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protectExistingTables": {
+          "type": "boolean",
+          "const": true
+        },
+        "requireMigrationApproval": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "fileSize": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "hook": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "controller": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "utility": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "service": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "repository": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "function": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        }
+      }
+    },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": true
+        },
+        "incrementalPatch": {
+          "type": "boolean",
+          "const": true
+        },
+        "checkpoint": {
+          "type": "boolean",
+          "const": true
+        },
+        "includeGit": {
+          "type": "boolean"
+        }
+      }
+    },
+    "registry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": true
+        },
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "incremental",
+            "full"
+          ]
+        }
+      }
+    },
+    "development": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "projectRootOnly": {
+          "type": "boolean",
+          "const": true
+        },
+        "allowArchitectureChanges": {
+          "type": "boolean",
+          "const": false
+        },
+        "reuseFirst": {
+          "type": "boolean",
+          "const": true
+        },
+        "fileSeparation": {
+          "type": "string",
+          "const": "strict"
+        },
+        "executionMode": {
+          "type": "string",
+          "const": "adaptive"
+        },
+        "fileSizeControl": {
+          "type": "string",
+          "const": "soft-limit"
+        },
+        "minimalDiff": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "planning": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirePlanApproval": {
+          "type": "boolean",
+          "const": true
+        },
+        "askDecisionsIndividually": {
+          "type": "boolean",
+          "const": true
+        },
+        "suggestFutureImprovements": {
+          "type": "boolean"
+        }
+      }
+    },
+    "communication": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "showFullSourceCode": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }

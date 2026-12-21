@@ -1,8 +1,10 @@
+import {event} from './project.mjs'
 import fs from 'node:fs'
-import {check,clean,read,safe,put,hash} from '../core/files.mjs'
+import {check,clean,read,safe,put,hash,localStorage} from '../core/files.mjs'
 function validate(f){
   check(typeof f==='string' && !/(^|\/)\.|(?:password|secrets?|credentials?|private[-_]?key|\.env|token|\.pem|\.pfx)/i.test(f) &&
     /\.(?:[cm]?[jt]sx?|py|css|scss|html|go|cs|lua|luau|vue|svelte|md|sql)$/i.test(f),'Use ordinary project source paths only')
+  check(f!=='docs/Main_Progress.md','Progress is append-only')
   safe(f)
 }
 function source(f){
@@ -26,9 +28,7 @@ export function patch(mode,id,paths){
     check(paths.length && new Set(paths).size===paths.length,'List unique source paths')
     check(read(saved)===null && read(pending)===null,'Update ID already exists')
     const input=paths.map(file=>({file,old:source(file)}))
-    const ignore='.project/.gitignore'
-    if(read(ignore)===null)put(ignore,'*\n')
-    check(read(ignore).split(/\r?\n/).some(x=>x==='*'||x==='history/'),'Ignore local history first')
+    check(localStorage()('history/'),'Ignore local history first')
     put(pending,JSON.stringify(input))
     return {captured:paths}
   }
@@ -41,9 +41,11 @@ export function patch(mode,id,paths){
     check(input!==null,'No pending capture')
     const changes=JSON.parse(input).map(({file,old})=>delta(file,old)).filter(d=>d.before!==d.after)
     check(changes.length,'No change to save')
+    const log=event('Patch saved '+id,changes.map(d=>d.file))
     put(saved,clean(JSON.stringify(changes)))
     fs.unlinkSync(safe(pending))
-    return {saved:id,changed:changes.map(d=>d.file)}
+    log.commit?.()
+    return {saved:id,logged:log.logged,changed:changes.map(d=>d.file)}
   }
   check(mode==='preview'||mode==='restore','Invalid patch operation')
   const record=read(saved)
@@ -58,12 +60,14 @@ export function patch(mode,id,paths){
   })
   if(mode==='restore'){
     check(paths[0]==='--confirm','Preview, review and explicitly confirm first')
+    const log=event('Rollback '+id,items.map(x=>x.file))
     for(const {file,old,now} of items){
       if(old===null){
         check(now!==null && read(file)===now,'Refusing deletion')
         fs.unlinkSync(safe(file))
       }else put(file,old,now)
     }
+    log.commit?.()
   }
   return {mode,id,changes:items.map(x=>({file:x.file,action:x.old===null?'remove':x.now===null?'recreate':'edit'}))}
 }

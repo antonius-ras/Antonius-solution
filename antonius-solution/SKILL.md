@@ -3,7 +3,7 @@ name: antonius-solution
 description: Plan, build, revise, test and hand off software in Antonius's style. Use for Thai or English project planning, approved implementation, UI, API, repositories with Antonius-solution instructions, and requests to continue, review or roll back a task.
 ---
 
-# Antonius-solution · 1.0.0
+# Antonius-solution · 1.1.0
 Use Thai for conversation and project prose. Keep code, section labels, test descriptions and commit subjects in English. Explain technical reasons in Thai.
 
 ## Always
@@ -26,3 +26,8 @@ Read only relevant guides below alongside applicable safety rules. Plain words a
 - data and migrations → [database](references/database-safety.md). Config, packages → [dependencies](references/dependency-management.md)
 - profile, remember, version → [preferences](references/preference-learning.md)
 - help → explain the intents above and run `node "<skill>/scripts/cli.mjs" help` for actual helper syntax. Resolve <skill> to this directory. Read effective config via `config`. Do not activate arbitrary code from a project configuration.
+
+## Task lifecycle
+- From the actual target root, run CLI `status` and `config`. Check `needsMigration`, `reviewVersion` and active project rules. For older projects preview `migrate` first. After approval apply `migrate documents --confirm` or `migrate version --confirm` individually. Never force a migration.
+- When starting approved work, use `checkpoint "TASK state · scope · next"`. After a meaningful update use `progress auto TASK "reason · files · checks · outcome · next"`. At the task boundary use `finish auto TASK "summary · checks · next"` instead of a duplicate progress entry. Verify docs and status afterward. On interruption check the latest history before retrying any multi-file action.
+- Use `dependencies` to inspect npm lock drift. Use `platform NAME` for a preview of a project adapter. Apply only with the user's authorization. Local preferences, Git reporting, patch data and static analysis limitations are documented in the relevant guides.
