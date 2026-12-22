@@ -1,0 +1,4 @@
+# Keep the CLI package stable on Windows even when core.autocrlf is enabled.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

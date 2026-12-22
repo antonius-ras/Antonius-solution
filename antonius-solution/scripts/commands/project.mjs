@@ -63,7 +63,7 @@ export function migrate(args){
     check(agents!==null,'Run init first')
     const known=/^# Project instructions · Antonius-solution (\d+\.\d+\.\d+)\r?$/m
     for(const prior of [config.skillVersion,agents.match(known)?.[1]]){
-      check(prior===undefined||['1.0.0','1.1.0',version].includes(prior),'Unknown migration source, review manually')
+      check(prior===undefined||['1.0.0','1.1.0','1.2.0',version].includes(prior),'Unknown migration source, review manually')
     }
     if(config.skillVersion!==version){
       config.skillVersion=version

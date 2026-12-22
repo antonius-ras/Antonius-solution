@@ -248,29 +248,42 @@ test('warehouse planning survives new sessions and answers bind to one question'
   assert.doesNotMatch(ok('resume'),/HISTORY|node_modules|In Progress/)
 })
 
-test('decisions preserve CRLF and manual prose and stop on edited or missing receipts',t=>{
-  const {ok,read,write,bad}=fixture(t)
-  ok('init')
-  const plan='docs/Main_Plan.md', progress='docs/Main_Progress.md'
-  write(plan,read(plan).replace(/\n/g,'\r\n')+'เจ้าของเขียนไว้\r\n')
-  const before=read(progress)
-  const ask=['decision','ask','D-07','เลือกวิธี','C','เหตุผล','หนึ่ง','สอง','สาม']
-  const {pending}=JSON.parse(ok(...ask))
-  const after=read(plan),events=read(progress)
-  assert.match(after,/เจ้าของเขียนไว้\r\n$/)
-  assert.doesNotMatch(after,/(?<!\r)\n/)
-  write(progress,before)
-  assert.equal(JSON.parse(ok('resume')).inspectPlan,true)
-  write(progress,events)
-  write(plan,after.replace('สาม','เปลี่ยนแล้ว'))
-  assert.equal(JSON.parse(ok('resume')).action,'inspect')
-  bad('decision','answer','D-07','C',pending.revision,'--confirm')
-  assert.equal(read(progress),events)
-  write(plan,after)
-  ok('decision','answer','D-07','c',pending.revision,'--confirm')
-  bad(...ask)
-  assert.match(read(plan),/Confirmed C/)
-})
+for(const [style,eol] of [['LF','\n'],['CRLF','\r\n']]){
+  test('decisions preserve '+style+' and manual prose and stop on edited or missing receipts',t=>{
+    const {ok,read,write,bad}=fixture(t)
+    ok('init')
+    const plan='docs/Main_Plan.md', progress='docs/Main_Progress.md'
+    const note='เจ้าของเขียนไว้'+eol
+    for(const file of [plan,progress]){
+      write(file,read(file).replace(/\r?\n/g,eol)+note)
+    }
+    function assertPreserved(){
+      for(const file of [plan,progress]){
+        const actual=read(file)
+        assert.ok(actual.endsWith(note),file)
+        assert.doesNotMatch(actual.split(eol).join(''),/[\r\n]/,file)
+      }
+    }
+    const before=read(progress)
+    const ask=['decision','ask','D-07','เลือกวิธี','C','เหตุผล','หนึ่ง','สอง','สาม']
+    const {pending}=JSON.parse(ok(...ask))
+    const after=read(plan),events=read(progress)
+    assertPreserved()
+    write(progress,before)
+    assert.equal(JSON.parse(ok('resume')).inspectPlan,true)
+    write(progress,events)
+    write(plan,after.replace('สาม','เปลี่ยนแล้ว'))
+    assert.equal(JSON.parse(ok('resume')).action,'inspect')
+    bad('decision','answer','D-07','C',pending.revision,'--confirm')
+    assert.equal(read(progress),events)
+    write(plan,after)
+    ok('decision','answer','D-07','c',pending.revision,'--confirm')
+    bad(...ask)
+    assert.match(read(plan),/Confirmed C/)
+    assertPreserved()
+    assert.equal(JSON.parse(ok('resume')).recentDecisions[0].choice,'C')
+  })
+}
 
 test('invalid decision fields, malformed tables and non-planning gates preserve files',t=>{
   const {ok,read,write,bad}=fixture(t)
@@ -338,29 +351,33 @@ test('resume is bounded and read-only even with a long history and malformed sou
   assert.equal(response.current.length,480)
 })
 
-test('upgrade from 1.1.0 previews changes without losing existing policy or legacy decisions',t=>{
-  const {ok,read,write,file,bad}=fixture(t)
-  ok('init')
-  const original='# Project instructions · Antonius-solution 1.1.0\r\nCustom project policy\r\n'
-  write('AGENTS.md',original)
-  fs.mkdirSync(file('.project'))
-  write('.project/config.json',JSON.stringify({profile:'enterprise',skillVersion:'1.1.0',overrides:{parallel:false}}))
-  const plan='docs/Main_Plan.md'
-  write(plan,read(plan).replace('## TASKS','| D-01 | scope | A/B | B | ยืนยันแล้ว | — |\n## TASKS'))
-  const resume=()=>JSON.parse(ok('resume'))
-  assert.equal(resume().action,'preview-migration')
-  assert.equal(resume().recentDecisions[0].id,'D-01')
-  assert.equal(resume().overrides.parallel,false)
-  bad('decision','ask','D-02','q','B','reason','one','two')
-  ok('migrate','version')
-  assert.equal(read('AGENTS.md'),original)
-  ok('migrate','version','--confirm')
-  assert.equal(read('AGENTS.md'),original.replace('1.1.0','1.2.0'))
-  assert.equal(resume().action,'plan')
-  assert.deepEqual(JSON.parse(ok('migrate','version','--confirm')).files,[])
-  assert.equal(resume().profile,'enterprise')
-  assert.equal(resume().version,'1.2.0')
-})
+for(const prior of ['1.1.0','1.2.0']){
+  test('upgrade from '+prior+' previews changes without losing existing policy or legacy decisions',t=>{
+    const {ok,read,write,file,bad}=fixture(t)
+    ok('init')
+    const version=JSON.parse(ok('config')).version
+    const original='# Project instructions · Antonius-solution '+prior+'\r\nCustom project policy\r\n'
+    write('AGENTS.md',original)
+    fs.mkdirSync(file('.project'))
+    write('.project/config.json',JSON.stringify({profile:'enterprise',skillVersion:prior,overrides:{parallel:false}}))
+    const plan='docs/Main_Plan.md'
+    write(plan,read(plan).replace('## TASKS','| D-01 | scope | A/B | B | ยืนยันแล้ว | — |\n## TASKS'))
+    const resume=()=>JSON.parse(ok('resume'))
+    assert.equal(resume().action,'preview-migration')
+    assert.equal(resume().recentDecisions[0].id,'D-01')
+    assert.equal(resume().overrides.parallel,false)
+    bad('decision','ask','D-02','q','B','reason','one','two')
+    ok('migrate','version')
+    assert.equal(read('AGENTS.md'),original)
+    ok('migrate','version','--confirm')
+    assert.equal(read('AGENTS.md'),original.replace(prior,version))
+    assert.equal(resume().action,'plan')
+    assert.deepEqual(JSON.parse(ok('migrate','version','--confirm')).files,[])
+    assert.equal(resume().profile,'enterprise')
+    assert.equal(resume().version,version)
+    assert.equal(JSON.parse(read('.project/config.json')).skillVersion,version)
+  })
+}
 
 test('registry find limits matches, skips source scanning and a warm update preserves the cache',t=>{
   const {ok,read,write,file,bad}=fixture(t)
@@ -477,7 +494,13 @@ test('skill metadata, instructions, project template and CLI agree on version an
   const get=f=>fs.readFileSync(path.join(home,f),'utf8')
   const manifest=JSON.parse(get('manifest.json'))
   const skill=get(manifest.entry)
-  assert.ok(skill.startsWith('---\nname: '+manifest.name+'\ndescription: '))
+  for(const text of [skill,skill.replace(/\r?\n/g,'\n'),skill.replace(/\r?\n/g,'\r\n')]){
+    const [start,name,description,end]=text.split(/\r?\n/,4)
+    assert.equal(start,'---')
+    assert.equal(name,'name: '+manifest.name)
+    assert.match(description,/^description: \S/)
+    assert.equal(end,'---')
+  }
   assert.ok(skill.includes('· '+manifest.version))
   for(const [,ref] of skill.matchAll(/\]\((references\/[^)]+)\)/g))assert.ok(get(ref).length)
   for(const [,ref] of skill.matchAll(/\b([a-z][a-z-]+\.md)\b/g))assert.ok(get('references/'+ref).length)
@@ -489,10 +512,16 @@ test('skill metadata, instructions, project template and CLI agree on version an
 })
 
 test('an OpenCode style installation link works with a spaced installation path',t=>{
-  if(process.platform==='win32')return t.skip('Uses macOS/Linux directory symlinks')
   const {file,read}=fixture(t)
   const install=file('linked skill')
-  fs.symlinkSync(path.resolve(base,'../..'),install,'dir')
+  try{
+    fs.symlinkSync(path.resolve(base,'../..'),install,process.platform==='win32'?'junction':'dir')
+  }catch(error){
+    if(process.platform==='win32'&&['EPERM','EACCES'].includes(error.code)){
+      return t.skip('Windows denied directory junction creation ('+error.code+')')
+    }
+    throw error
+  }
   const executable=path.join(install,'scripts','cli.mjs')
   const cwd=fs.mkdtempSync(path.join(base,'.run-'))
   t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}))
@@ -501,7 +530,11 @@ test('an OpenCode style installation link works with a spaced installation path'
     assert.equal(r.status,0,r.stderr)
     return JSON.parse(r.stdout)
   }
-  assert.equal(launch('init').created.length,5)
-  assert.equal(launch('resume').action,'plan')
-  assert.equal(read('linked skill/SKILL.md').startsWith('---'),true)
+  try{
+    assert.equal(launch('init').created.length,5)
+    assert.equal(launch('resume').action,'plan')
+    assert.ok(read('linked skill/SKILL.md').startsWith('---'))
+  }finally{
+    fs.unlinkSync(install)
+  }
 })

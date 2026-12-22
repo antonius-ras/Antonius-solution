@@ -1,4 +1,4 @@
-# Project instructions · Antonius-solution 1.2.0
+# Project instructions · Antonius-solution 1.2.1
 - Use Thai for discussion and decisions. Write English code and section labels with Thai rationale. Operate only inside this project. Do not create external test projects.
 - For ทำต่อ use the installed antonius-solution CLI resume once. If unavailable read docs/Main_Progress.md → CURRENT. Consult docs/Main_Plan.md for scope and approvals, docs/Main_Design.md for behavior and UI, docs/Main_Architecture.md for boundaries, commands, permissions and reusable code. Verify against current files. Ask about unresolved requirements before implementing them. Do not rewrite decisions to fit an implementation.
 - Plan first. Use approved foundations and complete vertical feature slices. Reuse before creating. Separate responsibilities. Preserve unrelated edits. Avoid new dependencies, infrastructure and behavior without approval.

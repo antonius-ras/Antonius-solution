@@ -1,8 +1,21 @@
-# Antonius-solution 1.2.0
+# Antonius-solution 1.2.1
 
 ชุดคำสั่งสำหรับผู้ช่วยเขียนโค้ดที่คุยภาษาไทย วางแผนทีละเรื่อง เก็บข้อตกลงในโปรเจกต์ และหยุดรอตรวจงาน ใช้ Node.js 20 ขึ้นไป ไม่มีแพ็กเกจเสริม
 
 [คู่มือติดตั้งและใช้งาน](START-TH.md) · [แผนพัฒนา](docs/Main_Plan.md) · [ผลตรวจ](docs/Main_Progress.md) · [ตัว Skill](antonius-solution/SKILL.md)
+
+## 1.2.1 บน Windows
+
+แก้การอ่านส่วนหัว SKILL.md และการสร้างข้อมูลทดสอบเมื่อ checkout เป็น CRLF ทดสอบทั้ง LF และ CRLF บนทุกระบบ การเขียนแผนและประวัติต้องรักษารูปแบบบรรทัดเดิมของผู้ใช้
+
+เปิด PowerShell ในโฟลเดอร์ repo ที่ติดตั้งไว้ ตรวจงานค้างก่อนดึงการเปลี่ยนแปลงด้วย `git pull --ff-only` บน branch `feat/workflow-1.2` เมื่ออัปเดตสำเร็จ สั่ง
+
+```powershell
+node -p "require('./antonius-solution/manifest.json').version"
+node --test antonius-solution/scripts/tests/cli.test.mjs
+```
+
+ใช้ Node.js 20 ขึ้นไปและ Git เกณฑ์ผ่านคือ fail 0 ดูชื่อข้อที่ข้ามด้วย บน Windows ที่ไม่อนุญาตให้สร้าง junction จะข้ามการทดสอบลิงก์พร้อมรายงานเหตุผล ไม่ต้องเปลี่ยนการตั้งค่า Git ทั้งเครื่อง หรือแปลงไฟล์เอกสารเดิมของโปรเจกต์
 
 ## ลองรุ่นนี้บน Mac ที่ติดตั้ง 1.1 ไว้แล้ว
 
@@ -21,7 +34,7 @@ node -p "require('./antonius-solution/manifest.json').version" &&
 node --test antonius-solution/scripts/tests/cli.test.mjs
 ```
 
-เมื่อเห็น `1.2.0` และผลเทสผ่าน ให้เริ่มแชตใหม่ในโฟลเดอร์งานจริง ถ้าใช้ Git clone แบบ single-branch ให้ดึง branch ด้วย `git fetch origin refs/heads/feat/workflow-1.2:refs/remotes/origin/feat/workflow-1.2` ก่อนสร้าง branch ในเครื่อง
+เมื่อเห็น `1.2.1` และผลเทสผ่าน ให้เริ่มแชตใหม่ในโฟลเดอร์งานจริง ถ้าใช้ Git clone แบบ single-branch ให้ดึง branch ด้วย `git fetch origin refs/heads/feat/workflow-1.2:refs/remotes/origin/feat/workflow-1.2` ก่อนสร้าง branch ในเครื่อง
 
 ## สิ่งที่เปลี่ยนใน 1.2
 

@@ -1,4 +1,4 @@
-# Antonius-solution 1.2.0
+# Antonius-solution 1.2.1
 
 [อัปเดตจาก Git และผลทดสอบ](README.md) · [ขั้นตอนทำต่อ](antonius-solution/references/context-management.md)
 
@@ -96,7 +96,7 @@ node "$CLI" resume
 node "$CLI" migrate
 ```
 
-เมื่ออนุมัติแล้ว เลือกรันเฉพาะส่วนที่ต้องการ `node "$CLI" migrate documents --confirm` เติมบล็อกที่ขาด ส่วน `node "$CLI" migrate version --confirm` ปรับเลขเวอร์ชันโครงการจาก 1.0.0 หรือ 1.1.0 หรือเริ่มระบุ 1.2.0 ใน .project/config.json และหัวข้อมาตรฐานใน AGENTS.md โดยรักษากฎเดิม ใช้ migrate --confirm เมื่ออนุมัติทั้งสองส่วน หากใช้ไฟล์เก่า ให้ตรวจ diff ของกฎเองด้วย ไม่มีการดาวน์โหลดอัตโนมัติ หาก AGENTS.md เดิมบังคับใช้ status และ config ทุกครั้ง ให้ตรวจและปรับบรรทัดนั้นเป็น resume เมื่อตกลงกันแล้ว การย้ายรุ่นไม่แก้เนื้อหากฎเดิมหรือตีความตารางที่ปรับเอง
+เมื่ออนุมัติแล้ว เลือกรันเฉพาะส่วนที่ต้องการ `node "$CLI" migrate documents --confirm` เติมบล็อกที่ขาด ส่วน `node "$CLI" migrate version --confirm` ปรับเลขเวอร์ชันโครงการจาก 1.0.0, 1.1.0 หรือ 1.2.0 หรือเริ่มระบุ 1.2.1 ใน .project/config.json และหัวข้อมาตรฐานใน AGENTS.md โดยรักษากฎเดิม ใช้ migrate --confirm เมื่ออนุมัติทั้งสองส่วน หากใช้ไฟล์เก่า ให้ตรวจ diff ของกฎเองด้วย ไม่มีการดาวน์โหลดอัตโนมัติ หาก AGENTS.md เดิมบังคับใช้ status และ config ทุกครั้ง ให้ตรวจและปรับบรรทัดนั้นเป็น resume เมื่อตกลงกันแล้ว การย้ายรุ่นไม่แก้เนื้อหากฎเดิมหรือตีความตารางที่ปรับเอง
 
 ## ทะเบียนและ Dependency
 
@@ -135,7 +135,7 @@ node "$CLI" patch preview UPD-0002
 ใช้ config/preferences.json สำหรับค่าเริ่มต้นส่วนตัวตาม config/schema.json และ .project/config.json ที่รากโปรเจกต์สำหรับการตั้งค่ารายงานและการทำงาน เช่น
 
 ```json
-{"profile":"fullstack","skillVersion":"1.2.0","overrides":{"parallel":false,"testing":{"browserTesting":false},"fileSize":{"component":240}}}
+{"profile":"fullstack","skillVersion":"1.2.1","overrides":{"parallel":false,"testing":{"browserTesting":false},"fileSize":{"component":240}}}
 ```
 
 กฎส่วนกลางไม่ให้สิทธิ์เพิ่มโดยอัตโนมัติ แฟ้ม preferences เป็นสมุดบันทึกที่ AI อ่านเมื่อได้รับอนุญาต ไม่ใช่การเรียนรู้เบื้องหลัง คำสั่งภาษาไทยและการอนุมัติต้องใช้ผ่าน AI ส่วน CLI ทำเฉพาะงานตาม help

@@ -3,7 +3,7 @@ name: antonius-solution
 description: Thai or English software planning, approved coding, UI, API, testing, review and recovery in Antonius projects. Use for ทำต่อ, decisions, handoff and repositories with Antonius-solution instructions.
 ---
 
-# Antonius-solution · 1.2.0
+# Antonius-solution · 1.2.1
 
 Discuss and document in Thai. Use English identifiers, headings, test titles and commit subjects. Keep replies short and actionable.
 
